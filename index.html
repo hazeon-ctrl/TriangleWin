@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Territory Conquest</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            padding: 20px;
+        }
+
+        #game-container {
+            background: rgba(30, 30, 50, 0.9);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(52, 152, 219, 0.5);
+        }
+
+        #stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+
+        .player-stats, .ai-stats {
+            flex: 1;
+        }
+
+        .score {
+            font-size: 1.2em;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .energy-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .energy-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .player-energy {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+        }
+
+        .ai-energy {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+
+        #timer {
+            text-align: center;
+            font-size: 2em;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            margin: 0 auto;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: #1a1a2e;
+            touch-action: none;
+        }
+
+        #menu, #game-over {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        #menu h2, #game-over h2 {
+            font-size: 2em;
+            margin-bottom: 30px;
+        }
+
+        .instructions {
+            text-align: left;
+            max-width: 500px;
+            margin: 0 auto 30px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .instructions p {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .instructions strong {
+            color: #3498db;
+        }
+
+        button {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            border: none;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(52, 152, 219, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn-small {
+            padding: 10px 20px;
+            font-size: 1em;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .result {
+            font-size: 2.5em;
+            margin: 20px 0;
+            text-shadow: 0 0 20px currentColor;
+        }
+
+        .win { color: #2ecc71; }
+        .lose { color: #e74c3c; }
+        .draw { color: #f39c12; }
+
+        #final-scores {
+            font-size: 1.5em;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8em; }
+            #stats { flex-direction: column; }
+            #timer { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+<div id="game-container">
+    <h1>Territory Conquest</h1>
+
+    <div id="menu">
+        <h2>Capture territory by forming triangles!</h2>
+        <div class="instructions">
+            <p><strong>Controls:</strong></p>
+            <p>• WASD / Arrow Keys - Move</p>
+            <p>• SPACE - Place Node (20 energy)</p>
+            <p>• E - Link to nearest node (10 energy)</p>
+            <p>• Q - Attack nearby enemy nodes (15 energy)</p>
+            <p>• Touch - Move on mobile</p>
+            <p style="margin-top: 15px;"><strong>Rules:</strong></p>
+            <p>• Movement generates energy</p>
+            <p>• Links grow over time and decay slowly</p>
+            <p>• Touch nodes to restore links</p>
+            <p>• Form triangles to claim territory</p>
+            <p>• Most territory after 2 minutes wins!</p>
+        </div>
+        <button onclick="startGame()">Start Game</button>
+    </div>
+
+    <div id="game-ui" class="hidden">
+        <div id="stats">
+            <div class="player-stats">
+                <div class="score">Player: <span id="player-score">0</span></div>
+                <div class="energy-bar">
+                    <div class="energy-fill player-energy" id="player-energy"></div>
+                </div>
+            </div>
+
+            <div id="timer">2:00</div>
+
+            <div class="ai-stats">
+                <div class="score">AI: <span id="ai-score">0</span></div>
+                <div class="energy-bar">
+                    <div class="energy-fill ai-energy" id="ai-energy"></div>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="game-canvas" width="800" height="600"></canvas>
+
+        <div id="controls">
+            <button class="btn-small" onclick="resetGame()">Restart</button>
+        </div>
+    </div>
+
+    <div id="game-over" class="hidden">
+        <h2>Game Over!</h2>
+        <div class="result" id="result"></div>
+        <div id="final-scores">
+            <p>Player: <span id="final-player-score">0</span> territory</p>
+            <p>AI: <span id="final-ai-score">0</span> territory</p>
+        </div>
+        <button onclick="startGame()">Play Again</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const GAME_WIDTH = 800;
+    const GAME_HEIGHT = 600;
+    const PLAYER_SPEED = 3;
+    const NODE_COST = 20;
+    const LINK_COST = 10;
+    const ATTACK_COST = 15;
+    const ENERGY_GAIN_RATE = 0.1;
+    const LINK_DECAY_RATE = 0.002;
+    const LINK_FORM_SPEED = 0.01;
+    const NODE_RADIUS = 8;
+    const ATTACK_RADIUS = 30;
+
+    let gameState = 'menu';
+    let game = {
+        player: { x: 100, y: 300, vx: 0, vy: 0, nodes: [], links: [] },
+        ai: { x: 700, y: 300, vx: 0, vy: 0, nodes: [], links: [] },
+        keys: {},
+        touch: null,
+        lastTime: 0,
+        animationId: null
+    };
+
+    let energy = { player: 50, ai: 50 };
+    let score = { player: 0, ai: 0 };
+    let timeLeft = 120;
+    let timerInterval = null;
+
+    // Triangle area calculation
+    function triangleArea(p1, p2, p3) {
+        return Math.abs((p2.x - p1.x) * (p3.y - p1.y) - (p3.x - p1.x) * (p2.y - p1.y)) / 2;
+    }
+
+    // Find all triangles formed by nodes and links
+    function findTriangles(nodes, links) {
+        const triangles = [];
+        const completeLinks = links.filter(l => l.strength >= 1);
+
+        for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+                for (let k = j + 1; k < nodes.length; k++) {
+                    const hasLink1 = completeLinks.some(l =>
+                        (l.from === i && l.to === j) || (l.from === j && l.to === i)
+                    );
+                    const hasLink2 = completeLinks.some(l =>
+                        (l.from === j && l.to === k) || (l.from === k && l.to === j)
+                    );
+                    const hasLink3 = completeLinks.some(l =>
+                        (l.from === k && l.to === i) || (l.from === i && l.to === k)
+                    );
+
+                    if (hasLink1 && hasLink2 && hasLink3) {
+                        const area = triangleArea(nodes[i], nodes[j], nodes[k]);
+                        triangles.push({ indices: [i, j, k], area });
+                    }
+                }
+            }
+        }
+        return triangles;
+    }
+
+    // AI logic
+    function updateAI(dt) {
+        const ai = game.ai;
+
+        // Place nodes
+        if (Math.random() < 0.015 && energy.ai >= NODE_COST) {
+            ai.nodes.push({ x: ai.x, y: ai.y, health: 100 });
+            energy.ai = Math.max(0, energy.ai - NODE_COST);
+        }
+
+        // Form links
+        if (ai.nodes.length > 1 && Math.random() < 0.008 && energy.ai >= LINK_COST) {
+            const lastNode = ai.nodes.length - 1;
+            const target = Math.floor(Math.random() * (ai.nodes.length - 1));
+            if (!ai.links.some(l =>
+                (l.from === lastNode && l.to === target) ||
+                (l.from === target && l.to === lastNode)
+            )) {
+                ai.links.push({ from: lastNode, to: target, strength: 0 });
+                energy.ai = Math.max(0, energy.ai - LINK_COST);
+            }
+        }
+
+        // Random movement
+        if (Math.random() < 0.05) {
+            ai.vx = (Math.random() - 0.5) * PLAYER_SPEED;
+            ai.vy = (Math.random() - 0.5) * PLAYER_SPEED;
+        }
+
+        ai.x += ai.vx;
+        ai.y += ai.vy;
+        ai.x = Math.max(20, Math.min(GAME_WIDTH - 20, ai.x));
+        ai.y = Math.max(20, Math.min(GAME_HEIGHT - 20, ai.y));
+
+        // Gain energy from movement
+        const movement = Math.abs(ai.vx) + Math.abs(ai.vy);
+        if (movement > 0.1) {
+            energy.ai = Math.min(100, energy.ai + ENERGY_GAIN_RATE);
+        }
+
+        // Restore links on contact
+        ai.nodes.forEach((node, i) => {
+            const dist = Math.hypot(node.x - ai.x, node.y - ai.y);
+            if (dist < NODE_RADIUS + 15) {
+                ai.links.forEach(link => {
+                    if (link.from === i || link.to === i) {
+                        link.strength = Math.min(1, link.strength + 0.05);
+                    }
+                });
+            }
+        });
+    }
+
+    // Game loop
+    function gameLoop(timestamp) {
+        if (gameState !== 'playing') return;
+
+        const dt = timestamp - game.lastTime;
+        game.lastTime = timestamp;
+
+        // Clear canvas
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+        const player = game.player;
+        let dx = 0, dy = 0;
+
+        // Player movement
+        if (game.touch) {
+            dx = game.touch.x - player.x;
+            dy = game.touch.y - player.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 5) {
+                dx = (dx / dist) * PLAYER_SPEED;
+                dy = (dy / dist) * PLAYER_SPEED;
+            }
+        } else {
+            if (game.keys['ArrowLeft'] || game.keys['a']) dx -= PLAYER_SPEED;
+            if (game.keys['ArrowRight'] || game.keys['d']) dx += PLAYER_SPEED;
+            if (game.keys['ArrowUp'] || game.keys['w']) dy -= PLAYER_SPEED;
+            if (game.keys['ArrowDown'] || game.keys['s']) dy += PLAYER_SPEED;
+        }
+
+        player.x += dx;
+        player.y += dy;
+        player.x = Math.max(20, Math.min(GAME_WIDTH - 20, player.x));
+        player.y = Math.max(20, Math.min(GAME_HEIGHT - 20, player.y));
+
+        // Gain energy from movement
+        if (Math.abs(dx) + Math.abs(dy) > 0.1) {
+            energy.player = Math.min(100, energy.player + ENERGY_GAIN_RATE);
+        }
+
+        // Update AI
+        updateAI(dt);
+
+        // Update links - they grow over time
+        [game.player, game.ai].forEach(entity => {
+            entity.links.forEach(link => {
+                // Links grow gradually
+                if (link.strength < 1) {
+                    link.strength = Math.min(1, link.strength + LINK_FORM_SPEED);
+                }
+                // Links decay slowly
+                link.strength = Math.max(0, link.strength - LINK_DECAY_RATE);
+            });
+            entity.links = entity.links.filter(l => l.strength > 0);
+        });
+
+        // Restore player links on contact
+        player.nodes.forEach((node, i) => {
+            const dist = Math.hypot(node.x - player.x, node.y - player.y);
+            if (dist < NODE_RADIUS + 15) {
+                player.links.forEach(link => {
+                    if (link.from === i || link.to === i) {
+                        link.strength = Math.min(1, link.strength + 0.05);
+                    }
+                });
+            }
+        });
+
+        // Find triangles and calculate scores
+        const playerTriangles = findTriangles(player.nodes, player.links);
+        const aiTriangles = findTriangles(game.ai.nodes, game.ai.links);
+
+        score.player = Math.floor(playerTriangles.reduce((sum, t) => sum + t.area, 0));
+        score.ai = Math.floor(aiTriangles.reduce((sum, t) => sum + t.area, 0));
+
+        // Draw triangles
+        aiTriangles.forEach(tri => {
+            const nodes = game.ai.nodes;
+            ctx.fillStyle = 'rgba(231, 76, 60, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(nodes[tri.indices[0]].x, nodes[tri.indices[0]].y);
+            ctx.lineTo(nodes[tri.indices[1]].x, nodes[tri.indices[1]].y);
+            ctx.lineTo(nodes[tri.indices[2]].x, nodes[tri.indices[2]].y);
+            ctx.closePath();
+            ctx.fill();
+        });
+
+        playerTriangles.forEach(tri => {
+            const nodes = player.nodes;
+            ctx.fillStyle = 'rgba(52, 152, 219, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(nodes[tri.indices[0]].x, nodes[tri.indices[0]].y);
+            ctx.lineTo(nodes[tri.indices[1]].x, nodes[tri.indices[1]].y);
+            ctx.lineTo(nodes[tri.indices[2]].x, nodes[tri.indices[2]].y);
+            ctx.closePath();
+            ctx.fill();
+        });
+
+        // Draw links
+        [game.player, game.ai].forEach((entity, idx) => {
+            entity.links.forEach(link => {
+                const from = entity.nodes[link.from];
+                const to = entity.nodes[link.to];
+                if (from && to) {
+                    const alpha = link.strength;
+                    ctx.strokeStyle = idx === 0 ?
+                        `rgba(52, 152, 219, ${alpha})` :
+                        `rgba(231, 76, 60, ${alpha})`;
+                    ctx.lineWidth = 2 + (link.strength * 2);
+                    ctx.beginPath();
+                    ctx.moveTo(from.x, from.y);
+                    ctx.lineTo(to.x, to.y);
+                    ctx.stroke();
+
+                    // Draw growth indicator
+                    if (link.strength < 1) {
+                        const midX = (from.x + to.x) / 2;
+                        const midY = (from.y + to.y) / 2;
+                        ctx.fillStyle = idx === 0 ? '#3498db' : '#e74c3c';
+                        ctx.font = '10px sans-serif';
+                        ctx.fillText(`${Math.floor(link.strength * 100)}%`, midX, midY);
+                    }
+                }
+            });
+        });
+
+        // Draw nodes
+        [game.player, game.ai].forEach((entity, idx) => {
+            entity.nodes.forEach(node => {
+                ctx.fillStyle = idx === 0 ? '#3498db' : '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, NODE_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Health bar
+                if (node.health < 100) {
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.fillRect(node.x - 10, node.y - 15, (node.health / 100) * 20, 3);
+                }
+            });
+        });
+
+        // Draw players
+        ctx.fillStyle = '#3498db';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#e74c3c';
+        ctx.beginPath();
+        ctx.arc(game.ai.x, game.ai.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Update UI
+        updateUI();
+
+        game.animationId = requestAnimationFrame(gameLoop);
+    }
+
+    function updateUI() {
+        document.getElementById('player-score').textContent = score.player;
+        document.getElementById('ai-score').textContent = score.ai;
+        document.getElementById('player-energy').style.width = energy.player + '%';
+        document.getElementById('ai-energy').style.width = energy.ai + '%';
+
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        document.getElementById('timer').textContent =
+            `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function startGame() {
+        game = {
+            player: { x: 100, y: 300, vx: 0, vy: 0, nodes: [], links: [] },
+            ai: { x: 700, y: 300, vx: 0, vy: 0, nodes: [], links: [] },
+            keys: {},
+            touch: null,
+            lastTime: 0,
+            animationId: null
+        };
+
+        energy = { player: 50, ai: 50 };
+        score = { player: 0, ai: 0 };
+        timeLeft = 120;
+        gameState = 'playing';
+
+        document.getElementById('menu').classList.add('hidden');
+        document.getElementById('game-over').classList.add('hidden');
+        document.getElementById('game-ui').classList.remove('hidden');
+
+        game.lastTime = performance.now();
+        game.animationId = requestAnimationFrame(gameLoop);
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function endGame() {
+        gameState = 'ended';
+        clearInterval(timerInterval);
+        if (game.animationId) {
+            cancelAnimationFrame(game.animationId);
+        }
+
+        document.getElementById('game-ui').classList.add('hidden');
+        document.getElementById('game-over').classList.remove('hidden');
+
+        const resultEl = document.getElementById('result');
+        if (score.player > score.ai) {
+            resultEl.textContent = '🎉 You Win! 🎉';
+            resultEl.className = 'result win';
+        } else if (score.ai > score.player) {
+            resultEl.textContent = 'AI Wins!';
+            resultEl.className = 'result lose';
+        } else {
+            resultEl.textContent = 'Draw!';
+            resultEl.className = 'result draw';
+        }
+
+        document.getElementById('final-player-score').textContent = score.player;
+        document.getElementById('final-ai-score').textContent = score.ai;
+    }
+
+    function resetGame() {
+        if (game.animationId) {
+            cancelAnimationFrame(game.animationId);
+        }
+        clearInterval(timerInterval);
+        gameState = 'menu';
+        document.getElementById('game-ui').classList.add('hidden');
+        document.getElementById('menu').classList.remove('hidden');
+    }
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+        game.keys[e.key] = true;
+
+        if (gameState === 'playing') {
+            const player = game.player;
+
+            // Place node
+            if (e.key === ' ' && energy.player >= NODE_COST) {
+                e.preventDefault();
+                player.nodes.push({ x: player.x, y: player.y, health: 100 });
+                energy.player = Math.max(0, energy.player - NODE_COST);
+            }
+
+            // Link to nearest node
+            if (e.key === 'e' && player.nodes.length > 1 && energy.player >= LINK_COST) {
+                const lastIdx = player.nodes.length - 1;
+                let closest = -1;
+                let minDist = Infinity;
+
+                player.nodes.forEach((node, i) => {
+                    if (i !== lastIdx) {
+                        const d = Math.hypot(node.x - player.x, node.y - player.y);
+                        if (d < minDist) {
+                            minDist = d;
+                            closest = i;
+                        }
+                    }
+                });
+
+                if (closest !== -1 && !player.links.some(l =>
+                    (l.from === lastIdx && l.to === closest) ||
+                    (l.from === closest && l.to === lastIdx)
+                )) {
+                    player.links.push({ from: lastIdx, to: closest, strength: 0 });
+                    energy.player = Math.max(0, energy.player - LINK_COST);
+                }
+            }
+
+            // Attack
+            if (e.key === 'q' && energy.player >= ATTACK_COST) {
+                const ai = game.ai;
+                ai.nodes.forEach((node, i) => {
+                    const dist = Math.hypot(node.x - player.x, node.y - player.y);
+                    if (dist < ATTACK_RADIUS) {
+                        node.health -= 50;
+                        if (node.health <= 0) {
+                            ai.nodes.splice(i, 1);
+                            ai.links = ai.links.filter(l => l.from !== i && l.to !== i)
+                                .map(l => ({
+                                    ...l,
+                                    from: l.from > i ? l.from - 1 : l.from,
+                                    to: l.to > i ? l.to - 1 : l.to
+                                }));
+                        }
+                        energy.player = Math.max(0, energy.player - ATTACK_COST);
+                    }
+                });
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        game.keys[e.key] = false;
+    });
+
+    // Touch controls
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        game.touch = {
+            x: (touch.clientX - rect.left) * scaleX,
+            y: (touch.clientY - rect.top) * scaleY
+        };
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        game.touch = {
+            x: (touch.clientX - rect.left) * scaleX,
+            y: (touch.clientY - rect.top) * scaleY
+        };
+    });
+
+    canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        game.touch = null;
+    });
+
+    // Mobile buttons (optional enhancement)
+    let touchButtons = null;
+    if ('ontouchstart' in window) {
+        const buttonsHtml = `
+                <div style="position: fixed; bottom: 20px; left: 20px; display: flex; gap: 10px; z-index: 1000;">
+                    <button id="btn-node" style="padding: 15px 20px;">Node</button>
+                    <button id="btn-link" style="padding: 15px 20px;">Link</button>
+                    <button id="btn-attack" style="padding: 15px 20px;">Attack</button>
+                </div>
+            `;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnContainer = document.createElement('div');
+            btnContainer.innerHTML = buttonsHtml;
+            document.body.appendChild(btnContainer.firstElementChild);
+
+            document.getElementById('btn-node').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    game.keys[' '] = true;
+                    setTimeout(() => game.keys[' '] = false, 100);
+                    const player = game.player;
+                    if (energy.player >= NODE_COST) {
+                        player.nodes.push({ x: player.x, y: player.y, health: 100 });
+                        energy.player = Math.max(0, energy.player - NODE_COST);
+                    }
+                }
+            });
+
+            document.getElementById('btn-link').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    game.keys['e'] = true;
+                    setTimeout(() => game.keys['e'] = false, 100);
+                }
+            });
+
+            document.getElementById('btn-attack').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    game.keys['q'] = true;
+                    setTimeout(() => game.keys['q'] = false, 100);
+                }
+            });
+        });
+    }
+</script>
+</body>
+</html>
